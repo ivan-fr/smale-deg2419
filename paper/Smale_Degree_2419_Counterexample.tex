@@ -1,0 +1,448 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\sloppy
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={A Machine-Certified Degree-2,419 Counterexample to Smale's Mean Value Conjecture via Harmonic-Measure Szego Tilting and pandroots},
+  pdfauthor={Ivan Besevic}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\D}{\mathbb{D}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\DeclareMathOperator{\RePart}{Re}
+
+\title[A Degree-2,419 Counterexample to Smale's Mean Value Conjecture]{%
+A Machine-Certified Degree-2,419 Counterexample to Smale's Mean Value Conjecture
+via Harmonic-Measure Szeg\H{o} Tilting, Elliptical Conformal Geometry,
+and \texttt{pandroots}}
+
+\author{Ivan Besevic}
+\address{ESIEE-IT, France}
+\email{ivan.besevic@edu.esiee-it.fr}
+\date{November 27, 2026}
+
+\subjclass[2020]{Primary 30C10, 30C15; Secondary 65E05, 65G20, 68V15}
+\keywords{Smale's mean value conjecture, critical points of polynomials,
+Szego outer function, harmonic measure, Fejer--Lagrange interpolation,
+minimax optimization, Rouche's theorem, certified root finding, pandroots}
+
+\begin{document}
+
+\begin{abstract}
+We construct and unconditionally machine-certify an explicit complex polynomial
+$p(u) \in \Q(i)[u]$ of exact degree $d = 2{,}419$ satisfying $p(0) = 0$,
+$p'(0) = 1$, and
+\[
+  \min_{p'(\zeta) = 0} \left|\frac{p(\zeta)}{\zeta}\right|
+  \in \bigl[\,1.0000076862557887941186081,\;\;
+              1.0000076862557887941186082\,\bigr] > 1,
+\]
+setting a new lowest-degree record for explicit counterexamples to Smale's 1981
+Mean Value Conjecture ($K \le 1$). Compared with the October 2026 disproof of
+Adamczewski and Colbrook (\texttt{arXiv:2610.36158}, degree $29{,}984$) and our
+previous records of degree $7{,}299$ (November 24, 2026) and degree $2{,}799$
+(November 25, 2026), the new polynomial lowers the certified degree by $380$
+degrees ($-13.6\%$) below $2{,}799$, by $3.02\times$ below $7{,}299$, and by
+$12.40\times$ below $29{,}984$, while retaining a certified margin above $1$
+that is $15.5\times$ larger than in~\cite{AC26}. By standard leading-term
+perturbation, counterexamples exist for every degree $n \ge 2{,}419$.
+
+To break through the $\sim 2{,}700$ minimax floor of the circular Pac-Man
+domain, we introduce three theoretical and algorithmic advances: (i) an explicit
+conformal boundary invariant $J_{\mathrm{EQ}}(\Omega, a, b)$ predicting the
+equalized critical degree, which leads to an elliptical Pac-Man domain
+(\texttt{ellip85}, reducing $J_{\mathrm{EQ}}$ by $12.1\%$); (ii)
+harmonic-measure-equalized Szeg\H{o} outer-factor tilting via the exact Hilbert
+transform on $\partial\D$, enabling direct \emph{cold-start} optimization at
+degree $2{,}419$ without multi-stage degree compression; and (iii)
+harmonic-measure preconditioned Envelope-Theorem L-BFGS augmented with an exact
+$C^1$ pairwise critical-point repulsion barrier and a leading-coefficient
+barrier, eliminating root-collision and escaping-root stalls. The resulting
+$1.3\text{ MB}$ exact Gaussian-integer polynomial with $15$-bit dyadic anchor
+$a = (19069 - 11166\,i)/2^{15}$ is certified with zero floating-point
+assumptions in $8.95\text{ s}$ on 10 CPU cores by combining
+\texttt{pandroots v0.31.0} (\texttt{certify\_roots\_exact}, certifying all
+$2{,}418$ critical points in $7.23\text{ s}$ to radius $\le 2^{-986}$) with an
+exact arbitrary-precision integer Smale enclosure ($1.69\text{ s}$), and is
+independently verified at $700$-digit precision in Python \texttt{mpmath}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Certified Theorem}
+
+In 1981, Smale~\cite{Smale81} proved that every complex polynomial $p$ of degree
+$d \ge 2$ normalized by $p(0) = 0$ and $p'(0) = 1$ possesses at least one
+critical point $\zeta \in \C$ ($p'(\zeta) = 0$) satisfying
+$|p(\zeta)/\zeta| \le 4$, and conjectured that the universal constant $4$ could
+be lowered to $1$ (or $(d-1)/d$). Following forty-five years of partial results
+for small degrees and restricted families, the global $K \le 1$ conjecture was
+disproved in October 2026 by Adamczewski and Colbrook~\cite{AC26} via a
+certified counterexample of degree $29{,}984$, and Goel~\cite{Goel2026}
+subsequently showed that the sharp global supremum over all degrees is
+$K^* = 4$. In November 2026, we lowered the lowest explicitly certified
+counterexample degree first to $d = 7{,}299$ via Fourier-smoothed Pac-Man
+conformal interpolation~\cite{Besevic7299}, and then to $d = 2{,}799$ via
+Envelope-Theorem barycentric minimax optimization and iterative degree
+compression~\cite{Besevic2799}.
+
+A central quantitative question remains open: \emph{how small can the degree
+$d$ of an explicit counterexample to Smale's Mean Value Conjecture be?} On the
+circular Pac-Man domain of~\cite{Besevic2799}, full nodal L-BFGS equalization
+plateaus near $d \approx 2{,}700$ (falling strictly below $1$ at $d = 2{,}499$,
+with $\min r_j \approx 0.999866$). Breaking below $d = 2{,}500$ therefore
+requires improving both the underlying conformal domain geometry and the
+analytic initialization and conditioning of the nonlinear minimax solver.
+
+\begin{theorem}[Machine-Certified Degree-2,419 Counterexample]\label{thm:smale2419}
+Let $P(z) = \sum_{k=0}^{2419} c_k z^k \in \Z[i][z]$ be the explicit
+Gaussian-integer polynomial archived in \texttt{data/champion\_deg2419.gpoly}
+(SHA-256: \texttt{\scriptsize c00f4bf4fafd20c00789f83e9f53526182706affec493ae6d752e73d25edc648},
+leading coefficient $c_{2419} \neq 0$, maximum coefficient bit-length $1{,}222$,
+leading coefficient bit-length $786$), and let
+\[
+  a = \frac{19069 - 11166\,i}{2^{15}} \in \Q(i)
+\]
+be the exact $15$-bit dyadic anchor. Define the normalized polynomial
+\[
+  p(u) = \frac{P(u + a) - P(a)}{P'(a)} \in \Q(i)[u],
+  \qquad \deg(p) = 2{,}419, \quad p(0) = 0, \quad p'(0) = 1.
+\]
+Then all $2{,}418$ critical points of $P$ in $\C$ are simple, lie strictly inside
+$|c| < 95/100$, and satisfy the unconditionally certified global enclosure
+\begin{equation}\label{eq:certified-min}
+\begin{aligned}
+  \min_{p'(\zeta) = 0} \left|\frac{p(\zeta)}{\zeta}\right|
+  &= \min_{P'(c) = 0} \left|\frac{P(c) - P(a)}{(c - a)\, P'(a)}\right| \\
+  &\in \bigl[\,1.0000076862557887941186081,\;\;
+               1.0000076862557887941186082\,\bigr] > 1.
+\end{aligned}
+\end{equation}
+Furthermore, all $2{,}418$ critical value ratios satisfy
+$|p(\zeta)/\zeta| \le 1062.85733527$.
+\end{theorem}
+
+\begin{corollary}
+By adding $\varepsilon u^n$ with sufficiently small $\varepsilon > 0$ (via
+Rouch\'e's theorem, as in~\cite{AC26}), explicit counterexamples to Smale's
+Mean Value Conjecture ($K \le 1$) exist for every polynomial degree
+$n \ge 2{,}419$.
+\end{corollary}
+
+Table~\ref{tab:comparison} summarizes the progression of machine-certified
+explicit counterexamples.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Progression of machine-certified explicit counterexamples to Smale's
+Mean Value Conjecture ($K \le 1$).}
+\label{tab:comparison}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Metric & Adamczewski--Colbrook & Besevic~\cite{Besevic7299} & Besevic~\cite{Besevic2799} & \textbf{This Work} \\
+       & \cite{AC26} (Oct 2026) & (Nov 24, 2026) & (Nov 25, 2026) & \textbf{(Nov 27, 2026)} \\
+\midrule
+Exact degree $d$ & $29{,}984$ & $7{,}299$ & $2{,}799$ & $\mathbf{2{,}419}$ ($-380$ vs $2{,}799$) \\
+Degree ratio & $12.40\times$ & $3.02\times$ & $1.16\times$ & $\mathbf{1.00\times}$ \\
+Certified min & $1.0000004959\ldots$ & $1.0000271965\ldots$ & $1.0002520813\ldots$ & $\mathbf{1.0000076862\ldots}$ \\
+Margin above $1$ & $4.96 \times 10^{-7}$ & $2.72 \times 10^{-5}$ & $2.52 \times 10^{-4}$ & $\mathbf{7.69 \times 10^{-6}}$ \\
+Exact anchor $a$ & --- & $53$-bit dyadic & $(22901{-}11056i)/2^{15}$ & $\mathbf{(19069{-}11166i)/2^{15}}$ \\
+Artifact size & --- & $7.6\text{ MB}$ & $1.3\text{ MB}$ & $\mathbf{1.3\text{ MB}}$ ($1{,}222$ bits) \\
+Root certifier & --- & Custom BigInt & \texttt{pandroots v0.31.0} & \textbf{\texttt{pandroots v0.31.0}} \\
+Total cert.\ time & --- & $413.72\text{ s}$ & $10.43\text{ s}$ & $\mathbf{8.95\text{ s}}$ (10 cores) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conformal Geometry, \texorpdfstring{Szeg\H{o}}{Szego} Tilting, and Zero-Stall Minimax Optimization}
+
+\subsection{The Equalized-Degree Integral Invariant and Elliptical Pac-Man Geometry}
+Let $\Omega \subset \C$ be a simply connected analytic Jordan domain containing
+an anchor $a \in \Omega$, let $\Phi_{\mathrm{in}} : \Omega \to \D$ be the
+interior Riemann map with $\Phi_{\mathrm{in}}(a) = 0$, and let
+$\Phi_{\mathrm{ext}} : \C \setminus \overline{\Omega} \to \C \setminus \overline{\D}$
+be the exterior Riemann map (with harmonic measure density
+$d\omega_{\mathrm{ext}} = \frac{1}{2\pi}|\Phi'_{\mathrm{ext}}(z)|\,ds$ along
+$\partial\Omega$). For a Blaschke-type conformal target
+\[
+  f(z) = (z - a)\, B(\Phi_{\mathrm{in}}(z)),
+  \qquad B(w) = \frac{w - b_w}{1 - \overline{b_w} w},
+\]
+with $|b_w| < 1$ chosen so that $|f(z)|/|(z - a)f'(a)| > 1$ on $\partial\Omega$,
+a polynomial approximation $P$ of degree $d$ places its critical points in a
+narrow boundary layer of local width $\Delta n(z) \sim (d\,|\Phi'_{\mathrm{ext}}(z)|)^{-1}$
+inside $\partial\Omega$. Along the inner normal, the Smale ratio drops by
+approximately
+\[
+  \delta r(z) \approx \frac{|f'(z)|}{|(z - a)\, f'(a)|}\, \Delta n(z)
+  \sim \frac{1}{d}\, \frac{|f'(z)|}{|(z - a)\, f'(a)|\, |\Phi'_{\mathrm{ext}}(z)|}.
+\]
+Because any outer-function modification $f \mapsto f \cdot O$ with $O(a) = 1$
+must satisfy the mean-value identity
+$\frac{1}{2\pi}\int_{\partial\Omega} \log |O(z)|\, |\Phi'_{\mathrm{in}}(z)|\, ds = 0$,
+the boundary logarithmic budget available to absorb $\delta r(z)$ after optimal
+redistribution is governed by the single dimensionless conformal invariant
+\begin{equation}\label{eq:jeq}
+  J_{\mathrm{EQ}}(\Omega, a, b_w)
+  := \frac{\frac{1}{2\pi}\displaystyle\int_{\partial\Omega}
+      \frac{|f'(z)|\, |\Phi'_{\mathrm{in}}(z)|}
+           {|(z - a)\, f'(a)|\, |\Phi'_{\mathrm{ext}}(z)|}\, ds}
+          {\log(1 / |b_w|)}.
+\end{equation}
+Empirically, the post-equalization threshold degree satisfies
+$d_{\mathrm{eq}} \approx 0.55\, J_{\mathrm{EQ}}(\Omega, a, b_w)$ across smooth
+slotted domains. Evaluating~\eqref{eq:jeq} over parameterized Jordan curves
+immediately explains why the circular Pac-Man of~\cite{Besevic2799}
+($r_x = r_y = 1.0$, $h = 0.14$, $x_c = 0.32$, $\sigma = 5.0$) stalls near
+$d \approx 2{,}700$: its invariant is $J_{\mathrm{EQ}} = 4{,}849.9$.
+Compressing the horizontal semi-axis to form the \emph{elliptical Pac-Man}
+domain \texttt{ellip85} ($r_x = 0.85$, $r_y = 1.0$, $h = 0.13$, $x_c = 0.23$,
+$\sigma = 5.0$, $k_{\max} = 28$ Fourier smoothing) reduces $J_{\mathrm{EQ}}$ by
+$12.1\%$ to $J_{\mathrm{EQ}} = 4{,}264.8$, predicting an achievable equalized
+degree near $2{,}400$.
+
+\subsection{Harmonic-Measure-Equalized \texorpdfstring{Szeg\H{o}}{Szego} Outer-Factor Tilting}
+In~\cite{Besevic2799}, starting from the flat conformal target $f$ required a
+multi-stage bootstrap from $d = 3{,}999$ down to $2{,}799$, because on $\partial\Omega$
+the flat target wastes logarithmic budget on the outer arc while starving the
+slot where $|\Phi'_{\mathrm{ext}}|$ is tiny. To align the initialization directly
+with the integral bound~\eqref{eq:jeq}, we tilt the conformal target by an exact
+Szeg\H{o} outer factor $O(z) = \exp(h(\Phi_{\mathrm{in}}(z)))$ holomorphic and
+zero-free on $\Omega$ with $h(0) = 0$:
+\begin{enumerate}
+  \item Define the slope-weighted inverse harmonic measure density on
+  $\partial\Omega$:
+  \[
+    w_{\mathrm{pen}}(z)
+    := \frac{|f'(z)|}{|(z - a)\, f'(a)|\, |\Phi'_{\mathrm{ext}}(z)|}.
+  \]
+  \item Choose the target boundary log-modulus
+  $u(\theta) = \log(\tau_0 + C\, w_{\mathrm{pen}}(\Phi_{\mathrm{in}}^{-1}(e^{i\theta}))) - \log(1/|b_w|)$
+  with $\tau_0 = 1.00015$, selecting the unique scalar $C > 0$ so that
+  $\frac{1}{2\pi}\int_0^{2\pi} u(\theta)\, d\theta = 0$, and smooth $u$ by a
+  Gaussian Fourier filter ($\sigma_{\mathrm{filt}} = 24.0$, $K = 98$ modes) so
+  that $h$ remains analytic on a neighborhood of $\overline{\Omega}$.
+  \item Recover the harmonic conjugate $v = \mathcal{H}[u]$ via the exact
+  discrete Hilbert transform (multiplying Fourier mode $k > 0$ by $-i$ and
+  $k < 0$ by $+i$), set $h = u + i v$ ($h(0) = 0$), and form the tilted target
+  $f_{\mathrm{tilt}}(z) := f(z)\,\exp(h(\Phi_{\mathrm{in}}(z)))$.
+\end{enumerate}
+Because $O(a) = \exp(h(0)) = 1$, we have $f'_{\mathrm{tilt}}(a) = f'(a)$
+identically, while $|f_{\mathrm{tilt}}(z)|$ allocates extra boundary margin in
+exact proportion to $w_{\mathrm{pen}}(z)$. At $d = 2{,}799$, this single analytic
+step lifts the cold-start Fej\'er--Lagrange interpolant minimum from $0.9846$ to
+$0.9986$ before a single optimization iteration is run, and permits direct
+cold-start optimization at $d = 2{,}419$.
+
+\subsection{Preconditioned Envelope-Theorem L-BFGS with \texorpdfstring{$C^1$}{C1} Repulsion Barriers}
+As in~\cite{Besevic2799}, we represent $P \in \C_{M-1}[z]$ ($M = 2{,}420$) by
+its nodal values $f_m = P(z_m)$ on an $M$-point Fej\'er grid on
+$\partial\Omega$ (selecting the best of $8$ phase shifts) together with the
+free anchor $a \in \C$, and maximize the LogSumExp lower-envelope objective
+$J_\beta(f, a) = -\beta^{-1}\log\sum_{j=1}^{M-2}\exp(-\beta\log r_j)$ using
+the exact closed-form Envelope-Theorem gradient. Pushing to $d = 2{,}419$
+exposes two nonlinear failure modes that stalled earlier runs: (a) pairs of
+adjacent slot critical points approaching within $2 \times 10^{-6}$, causing
+local $P''(c_j)$ degeneracy; and (b) the leading barycentric sum
+$S_\alpha := \sum_{m=0}^{M-1} \alpha_m$ drifting toward zero, sending a single
+critical point toward $\infty$.
+
+We eliminate both failure modes completely by combining three mechanisms:
+\begin{enumerate}
+  \item \textbf{Harmonic-measure diagonal preconditioning:} scale nodal
+  gradients by $s_m \propto |\Phi'_{\mathrm{ext}}(z_m)|^{-\gamma}$ with
+  $\gamma = 0.5$ clamped to $[0.15, 4.0]$, balancing step sizes between the
+  slot and outer rim without starving slot nodes.
+  \item \textbf{Exact $C^1$ pairwise critical-point repulsion barrier:} subtract
+  \[
+    \lambda_{\mathrm{rep}} \sum_{i < j}
+    \max\!\bigl(0,\; r_{\mathrm{rep}}^2 - |c_i - c_j|^2\bigr)^2,
+    \qquad r_{\mathrm{rep}} = 2.5 \times 10^{-4},\quad
+    \lambda_{\mathrm{rep}} = 1.5 \times 10^{-6},
+  \]
+  whose exact gradient with respect to $f$ is propagated analytically via the
+  adjoint relation $\delta c_j = -\delta P'(c_j)/P''(c_j)$.
+  \item \textbf{Leading-coefficient keeper:} subtract
+  $\lambda_{\mathrm{lead}} \max(0, \tau_{\mathrm{lead}}^2 - |S_\alpha|^2)^2$
+  ($\tau_{\mathrm{lead}} = 4 \times 10^{-4}$), preventing degree drop or
+  escaping critical points.
+\end{enumerate}
+Running staged continuation ($\beta = 1{,}500 \to 5{,}000 \to 15{,}000 \to 50{,}000$)
+directly from the Szeg\H{o}-tilted cold start on \texttt{ellip85} at
+$M = 2{,}420$ ($d = 2{,}419$) converged with zero trust-region stalls
+(\texttt{tr\_fail = 0} across $2{,}880$ L-BFGS steps) to a polynomial with all
+$2{,}418$ critical points strictly inside $|z| \le 0.93324$, minimum pairwise
+separation $3.150 \times 10^{-4}$, and $\min r_j \approx 1.00000779$ at
+$a \approx 0.58194166 - 0.34077001\,i$. At $d = 2{,}399$, the same solver
+plateaus at $\min r_j \approx 0.99995513 < 1$ ($793$ critical points below $1$),
+confirming that $d = 2{,}419$ sits directly at the physical floor of the
+\texttt{ellip85} domain.
+
+\subsection{Exact Gaussian-Integer Conversion and 15-Bit Dyadic Anchor}
+Using our bit-reversed parallel Karatsuba product tree
+(\texttt{src/bin/fejer\_to\_gpoly.rs}) at $1{,}280$-bit internal fixed-point
+precision (\texttt{out\_bits = 256}), the barycentric polynomial is converted
+in $0.95\text{ s}$ into exact monomial form
+$P(z) = \sum_{k=0}^{2419} c_k z^k \in \Z[i][z]$ ($1.3\text{ MB}$, maximum
+coefficient bit-length $1{,}222$, leading coefficient bit-length $786$).
+Rounding the anchor $a$ to the nearest $15$-bit dyadic Gaussian rational
+$a = (19069 - 11166\,i)/2^{15}$ shifts $a$ by $< 2.2 \times 10^{-5}$ and
+preserves $\min r_j > 1.000007686$.
+
+\section{Two-Stage Zero-Float-Assumption Certification via \texttt{pandroots}}
+
+The standalone Rust certifier \texttt{src/bin/certify\_smale.rs} proves
+Theorem~\ref{thm:smale2419} unconditionally without relying on floating-point
+arithmetic in any step of the proof:
+
+\begin{enumerate}
+  \item \textbf{Exact Degree Verification:}
+  Reads $P(z) \in \Z[i][z]$ and the exact integer triple $(19069, -11166, 15)$
+  defining $a \in \Q(i)$ directly from \texttt{data/champion\_deg2419.gpoly}
+  and verifies $c_{2419} \neq 0$, establishing $\deg(P') = 2{,}418$.
+
+  \item \textbf{Stage 1 --- Exact Critical-Point Certification via
+  \texttt{pandroots v0.31.0}~\cite{pandroots}:}
+  Constructs the exact Gaussian-integer derivative
+  $P'(z) = \sum_{k=1}^{2419} k c_k z^{k-1} \in \Z[i][z]$ and invokes
+  \texttt{pandroots::certify\_roots\_exact} with
+  \texttt{target\_radius\_bits = 986} (chosen automatically so that
+  $M_1(95/100) \cdot 2^{-986} \le |P'(a)|_{\mathrm{lo}} \cdot 2^{-130}$).
+  Using word-aligned \texttt{u64} limb ball arithmetic ($1{,}152$ fractional
+  bits), \texttt{pandroots} certifies:
+  \begin{itemize}
+    \item \emph{Exact Rouch\'e's theorem:} verifies on every disc
+    $D(z_j, r_j)$ ($r_j = 2^{e_j} \le 2^{-986}$) that
+    $|P'(z_j)|_{\mathrm{hi}} + \frac{1}{2} M_3 r_j^2 < |P''(z_j)|_{\mathrm{lo}}\, r_j$,
+    proving that $D(z_j, r_j)$ contains a unique simple zero of $P'$.
+    \item \emph{Exact pairwise disjointness:} an exact integer sweep-line check
+    verifies $|z_i - z_j|^2 > (r_i + r_j)^2$ for all $1 \le i < j \le 2{,}418$.
+  \end{itemize}
+  All $2{,}418 / 2{,}418$ discs pass in $7.23\text{ s}$ ($334.3\text{ roots/s}$).
+  By the Fundamental Theorem of Algebra, these $2{,}418$ pairwise-disjoint discs
+  contain \emph{every} critical point of $P$ in $\C$, each with multiplicity $1$.
+
+  \item \textbf{Stage 2 --- Exact BigInt Smale Ratio Enclosure:}
+  Consuming the exact dyadic centers $z_j$ and power-of-two radii
+  $r_j = 2^{e_j}$ returned by \texttt{pandroots} with \emph{zero center
+  rounding} at fixed-point precision $F = 1{,}152$ fractional bits:
+  \begin{itemize}
+    \item Verifies $|z_j|_{\mathrm{hi}} + r_j \le R := 95/100$ in exact integer
+    arithmetic for all $2{,}418$ discs.
+    \item Computes the exact outward-rounded derivative bound
+    $M_1(R) \ge \sum_{k=1}^{2419} k |c_k| R^{k-1}$, which upper-bounds
+    $\sup_{|w| \le R} |P'(w)|$; by convexity of $\overline{D(0, R)}$, every
+    $w \in D(z_j, r_j)$ satisfies $|P(w) - P(z_j)| \le M_1(R)\, r_j$.
+    \item Evaluates $P(a), P'(a)$, and $P(z_j)$ via exact integer Horner
+    arithmetic with explicit ulp rounding bounds
+    ($e_p \leftarrow \lfloor e_p |z|_{\mathrm{hi}} / 2^F \rfloor + 3$ per
+    Karatsuba complex multiplication).
+    \item Combines the evaluation and Lipschitz bounds via exact integer
+    division to certify $|(P(w) - P(a))/((w - a) P'(a))| > 1$ uniformly for all
+    $w \in D(z_j, r_j)$ across all $2{,}418 / 2{,}418$ discs in $1.69\text{ s}$,
+    yielding the $25$-digit enclosure~\eqref{eq:certified-min} attained at
+    critical point $\#1807$ ($z^* \approx 0.527549328562 - 0.140218857881\,i$).
+  \end{itemize}
+
+  \item \textbf{Independent $700$-Digit Python \texttt{mpmath} Cross-Check:}
+  The independent script \texttt{verify\_independent.py} audits the exact
+  polynomial at $700$ decimal digits on critical point $\#1807$, its $7$ nearest
+  neighbors, the $4$ outermost critical points ($|z| \approx 0.93324$), and $8$
+  strided boundary roots, confirming
+  $|P'(z^*)|/|P'(a)| = 1.4 \times 10^{-680}$ and
+  \[
+    \left|\frac{P(z^*) - P(a)}{(z^* - a)\, P'(a)}\right|
+    = 1.000007686255788794118608122\ldots,
+  \]
+  agreeing with all $25$ certified digits of~\eqref{eq:certified-min}.
+\end{enumerate}
+
+\section{Reproducibility, Artifact Integrity, and Acknowledgments}
+
+The complete Rust certification source code, exact polynomial, seed file,
+independent $700$-digit Python verifier, and automated GitHub Actions CI
+workflow are packaged for one-command reproduction:
+\begin{verbatim}
+cargo run --release --bin certify_smale
+python3 verify_independent.py data/champion_deg2419.gpoly \
+    data/champion_deg2419.seeds 1807
+\end{verbatim}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{SHA-256 checksums of the degree-$2{,}419$ counterexample artifacts.}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+File & Size & SHA-256 \\
+\midrule
+\texttt{champion\_deg2419.gpoly} & $1.3\text{ MB}$ & \texttt{\scriptsize c00f4bf4fafd20c00789f83e9f53526182706affec493ae6d752e73d25edc648} \\
+\texttt{champion\_deg2419.seeds} & $111\text{ KB}$ & \texttt{\scriptsize e6d90fd6c2c731c4073a63504096cf7be556eab47ba3fd6daaca91e7229f2731} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\medskip
+\noindent\textbf{AI Assistance Disclosure.}
+AI coding assistants were used during numerical exploration, software
+implementation, and manuscript drafting. All mathematical claims in
+Theorem~\ref{thm:smale2419} are verified unconditionally and deterministically
+by the standalone exact integer certifier (\texttt{pandroots v0.31.0} and
+\texttt{BigInt}) and independently cross-checked in $700$-digit \texttt{mpmath}.
+
+\begin{thebibliography}{9}
+
+\bibitem{AC26}
+T.~Adamczewski and M.~J.~Colbrook,
+\emph{From boundary geometry to counterexamples in Smale's mean value problem},
+arXiv:2610.36158 (2026).
+
+\bibitem{pandroots}
+I.~Besevic,
+\emph{\texttt{pandroots}: Certified univariate polynomial root-finder in Rust (v0.31.0)},
+\url{https://crates.io/crates/pandroots} (2026).
+
+\bibitem{Besevic7299}
+I.~Besevic,
+\emph{A machine-certified degree-7,299 counterexample to Smale's mean value conjecture},
+Zenodo, \url{https://doi.org/10.5281/zenodo.24512942} (November 24, 2026).
+
+\bibitem{Besevic2799}
+I.~Besevic,
+\emph{A machine-certified degree-2,799 counterexample to Smale's mean value conjecture},
+Zenodo, \url{https://doi.org/10.5281/zenodo.24531472} (November 25, 2026).
+
+\bibitem{Goel2026}
+A.~Goel,
+\emph{The sharp constant in Smale's mean value problem},
+Preprint (2026).
+
+\bibitem{Smale81}
+S.~Smale,
+\emph{The fundamental theorem of algebra and complexity theory},
+Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{4} (1981), no.~1, 1--36.
+
+\end{thebibliography}
+
+\end{document}
