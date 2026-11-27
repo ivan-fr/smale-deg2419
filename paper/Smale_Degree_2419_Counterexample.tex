@@ -381,7 +381,10 @@ arithmetic in any step of the proof:
 
 The complete Rust certification source code, exact polynomial, seed file,
 independent $700$-digit Python verifier, and automated GitHub Actions CI
-workflow are packaged for one-command reproduction:
+workflow (running the full exact \texttt{pandroots v0.31.0} certification and
+$700$-digit \texttt{mpmath} audit on every commit) are publicly archived on
+Zenodo (\url{https://doi.org/10.5281/zenodo.24583377}) and GitHub
+(\url{https://github.com/ivan-fr/smale-deg2419}):
 \begin{verbatim}
 cargo run --release --bin certify_smale
 python3 verify_independent.py data/champion_deg2419.gpoly \
